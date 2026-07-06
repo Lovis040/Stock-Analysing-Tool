@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Stocks</title>
+<style>
+  :root{
+    --bg:#0a0e16;
+    --panel:#121826;
+    --panel2:#161e2e;
+    --border:#243246;
+    --text:#e7edf6;
+    --muted:#90a0b7;
+    --accent:#3b82f6;
+    --green:#22c55e;
+    --amber:#f59e0b;
+    --red:#ef4444;
+    --green-bg:rgba(34,197,94,0.12);
+    --amber-bg:rgba(245,158,11,0.12);
+    --red-bg:rgba(239,68,68,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.5;
+  }
+  a{color:var(--accent);}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+
+  header.top{
+    position:sticky;top:0;z-index:50;
+    background:rgba(10,14,22,0.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .top-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 0;flex-wrap:wrap;gap:10px;}
+  .ticker-chip{display:flex;align-items:center;gap:12px;}
+  .ticker-chip .badge{
+    background:var(--accent);color:#fff;font-weight:700;padding:4px 10px;border-radius:6px;font-size:0.85rem;letter-spacing:0.5px;
+  }
+  .ticker-chip h1{font-size:1.1rem;margin:0;font-weight:600;}
+  .price-block{display:flex;align-items:baseline;gap:10px;}
+  .price-block .price{font-size:1.4rem;font-weight:700;}
+  .price-block .chg{color:var(--green);font-weight:600;font-size:0.9rem;}
+  .top-meta{color:var(--muted);font-size:0.78rem;}
+
+  .search-row{padding:0 0 10px;}
+  .search-bar{display:flex;gap:8px;max-width:480px;}
+  .search-bar input{
+    flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:10px 14px;border-radius:10px;font-size:0.9rem;outline:none;
+  }
+  .search-bar input:focus{border-color:var(--accent);}
+  .search-bar button{
+    background:var(--accent);border:none;color:#fff;font-weight:700;padding:10px 18px;
+    border-radius:10px;cursor:pointer;font-size:0.9rem;white-space:nowrap;
+  }
+  .search-bar button:hover{background:#2563eb;}
+  .search-bar button#toggle-ticker-list-btn{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+  .search-bar button#toggle-ticker-list-btn:hover{background:var(--panel);}
+  .search-bar button#toggle-ticker-list-btn.active{border-color:var(--accent);color:var(--accent);}
+  .search-hint{color:var(--muted);font-size:0.72rem;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .search-hint a.key-link{color:var(--accent);cursor:pointer;text-decoration:underline;}
+
+  .ticker-list-panel{
+    display:none;margin-top:10px;max-width:680px;
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px 18px;
+  }
+  .ticker-list-panel.open{display:block;}
+  .ticker-list-group{margin-bottom:14px;}
+  .ticker-list-group:last-child{margin-bottom:0;}
+  .ticker-list-group h4{margin:0 0 8px;font-size:0.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+  .ticker-list-grid{display:flex;flex-wrap:wrap;gap:8px;}
+  .ticker-pick{
+    background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:6px 12px;border-radius:8px;font-size:0.82rem;cursor:pointer;text-align:left;
+    display:flex;flex-direction:column;line-height:1.25;position:relative;
+  }
+  .ticker-pick:hover{border-color:var(--accent);}
+  .ticker-pick .tp-ticker{font-weight:700;}
+  .ticker-pick .tp-name{color:var(--muted);font-size:0.7rem;}
+  .tp-remove{
+    position:absolute;top:3px;right:5px;font-size:0.62rem;color:var(--muted);
+    opacity:0;transition:opacity .15s;pointer-events:none;
+    background:var(--panel);border-radius:3px;padding:1px 4px;line-height:1.4;
+  }
+  .ticker-pick:hover .tp-remove{opacity:1;pointer-events:auto;}
+  .tp-remove:hover{color:var(--red);}
+  .ticker-list-note{color:var(--muted);font-size:0.72rem;margin-top:10px;}
+  .ai-export-btn{
+    margin-left:14px;background:rgba(124,58,237,0.18);
+    border:1px solid rgba(124,58,237,0.4);color:#c4b5fd;
+    padding:3px 10px;border-radius:6px;font-size:0.76rem;
+    cursor:pointer;font-weight:600;white-space:nowrap;vertical-align:middle;
+  }
+  .ai-export-btn:hover{background:rgba(124,58,237,0.32);}
+  .ai-export-btn.copied{background:rgba(34,197,94,0.18);border-color:var(--green);color:var(--green);}
+
+  /* API KEY ROW */
+  .api-key-row{padding:0 0 16px;}
+  .api-key-box{
+    background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:0.85rem;
+  }
+  .api-key-box input{
+    flex:1;min-width:200px;background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:8px 12px;border-radius:8px;font-size:0.85rem;outline:none;
+  }
+  .api-key-box button{
+    background:var(--accent);border:none;color:#fff;font-weight:700;padding:8px 16px;
+    border-radius:8px;cursor:pointer;font-size:0.85rem;
+  }
+  .api-key-box a{font-size:0.8rem;white-space:nowrap;}
+  .api-key-note{color:var(--muted);font-size:0.74rem;margin-top:6px;}
+
+  .ai-banner{
+    background:rgba(124,58,237,0.12);border:1px solid rgba(124,58,237,0.35);
+    border-radius:12px;padding:12px 16px;margin-bottom:20px;
+    font-size:0.82rem;color:#c4b5fd;line-height:1.5;
+  }
+  .ai-banner strong{color:#ddd8fe;}
+  .ai-banner em{color:#a5b4fc;font-style:normal;}
+
+  .tab-nav{
+    display:flex;gap:8px;padding:18px 0 0;position:sticky;top:60px;z-index:40;
+    background:var(--bg);
+  }
+  .tab-btn{
+    background:var(--panel);border:1px solid var(--border);color:var(--muted);
+    padding:10px 22px;border-radius:10px 10px 0 0;font-weight:700;font-size:0.92rem;cursor:pointer;
+    border-bottom:none;
+  }
+  .tab-btn.active{background:var(--panel2);color:var(--text);border-color:var(--accent);box-shadow:inset 0 2px 0 var(--accent);}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+
+  .tv-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:16px;}
+  .quickpicks{display:flex;gap:8px;flex-wrap:wrap;}
+  .qp-btn{
+    background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:6px 14px;border-radius:20px;font-size:0.8rem;font-weight:600;cursor:pointer;
+  }
+  .qp-btn.active{background:var(--accent);border-color:var(--accent);}
+  .tv-symbol-label{font-size:0.85rem;color:var(--muted);}
+  .tv-symbol-label strong{color:var(--text);}
+  .tv-wrap{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    overflow:hidden;height:640px;position:relative;
+  }
+  #tv_chart_container{height:100%;width:100%;}
+  .tv-empty{
+    height:100%;display:flex;align-items:center;justify-content:center;
+    color:var(--muted);font-size:1rem;text-align:center;padding:20px;
+  }
+
+  .no-report{
+    text-align:center;padding:70px 20px;background:var(--panel);border:1px solid var(--border);
+    border-radius:18px;margin:24px 0;
+  }
+  .no-report-icon{font-size:2.4rem;margin-bottom:10px;}
+  .no-report h3{margin:0 0 10px;font-size:1.2rem;}
+  .no-report p{color:var(--muted);max-width:560px;margin:0 auto 18px;font-size:0.92rem;}
+  .no-report strong{color:var(--text);}
+  .spinner{
+    width:34px;height:34px;border-radius:50%;border:3px solid var(--border);border-top-color:var(--accent);
+    margin:0 auto 16px;animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  section{padding:36px 0;}
+  h2.section-title{font-size:1.4rem;margin:0 0 4px;}
+  p.section-sub{color:var(--muted);margin:0 0 22px;font-size:0.92rem;}
+
+  .hero{padding-top:30px;}
+  .gauge-row{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;}
+  .gauge-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:16px;
+    padding:22px;flex:1;min-width:260px;max-width:340px;text-align:center;
+  }
+  .gauge{
+    width:150px;height:150px;border-radius:50%;
+    margin:0 auto 14px;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+    background:conic-gradient(var(--gcolor,#3b82f6) 0deg, var(--gcolor,#3b82f6) 0deg, #1e293b 0deg, #1e293b 360deg);
+    transition:background 0.1s linear;
+  }
+  .gauge::before{
+    content:"";position:absolute;inset:12px;background:var(--panel);border-radius:50%;
+  }
+  .gauge .gval{position:relative;z-index:2;font-size:2.1rem;font-weight:800;}
+  .gauge .gmax{position:relative;z-index:2;font-size:0.75rem;color:var(--muted);margin-top:-4px;}
+  .gauge-label{font-weight:700;font-size:1rem;margin-bottom:4px;}
+  .gauge-tag{
+    display:inline-block;font-size:0.78rem;padding:3px 10px;border-radius:20px;font-weight:600;margin-bottom:8px;
+  }
+  .gauge-desc{color:var(--muted);font-size:0.82rem;}
+
+  .kpi-strip{display:flex;gap:14px;overflow-x:auto;padding-bottom:6px;}
+  .kpi{
+    background:var(--panel);border:1px solid var(--border);border-radius:12px;
+    padding:14px 18px;min-width:130px;flex-shrink:0;
+  }
+  .kpi .k-label{color:var(--muted);font-size:0.72rem;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+  .kpi .k-val{font-size:1.15rem;font-weight:700;}
+
+  .score-bar-item{margin-bottom:22px;}
+  .score-bar-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .score-bar-top .sb-name{font-weight:600;}
+  .score-bar-top .sb-weight{color:var(--muted);font-size:0.78rem;}
+  .score-bar-top .sb-val{font-weight:700;}
+  .bar-track{height:14px;background:#1c2536;border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+  .bar-fill{height:100%;width:0%;border-radius:8px;transition:width 1.1s cubic-bezier(.2,.8,.2,1);}
+  .bar-fill.green{background:linear-gradient(90deg,#16a34a,#22c55e);}
+  .bar-fill.amber{background:linear-gradient(90deg,#d97706,#f59e0b);}
+  .bar-fill.red{background:linear-gradient(90deg,#dc2626,#ef4444);}
+  .bar-fill.grey{background:#3a4658;}
+  .overall-line{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--panel2);border:1px solid var(--border);border-radius:12px;
+    padding:16px 20px;margin-top:18px;
+  }
+  .overall-line .ol-label{font-weight:700;}
+  .overall-line .ol-score{font-size:1.6rem;font-weight:800;}
+  .score-foot-note{color:var(--muted);font-size:0.78rem;margin-top:10px;}
+
+  .filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
+  .filter-btn{
+    background:var(--panel);border:1px solid var(--border);color:var(--text);
+    padding:7px 16px;border-radius:20px;font-size:0.82rem;cursor:pointer;font-weight:600;
+  }
+  .filter-btn.active{background:var(--accent);border-color:var(--accent);}
+  .filter-btn[data-f="green"].active{background:var(--green);border-color:var(--green);}
+  .filter-btn[data-f="amber"].active{background:var(--amber);border-color:var(--amber);color:#1a1300;}
+  .filter-btn[data-f="red"].active{background:var(--red);border-color:var(--red);}
+
+  .grid-title{font-size:1.05rem;font-weight:700;margin:30px 0 14px;display:flex;align-items:center;gap:10px;}
+  .grid6{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  @media(max-width:900px){.grid6{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:560px){.grid6{grid-template-columns:1fr;}}
+  .metric-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 16px 14px;
+    border-left:4px solid var(--c, var(--accent));
+    transition:transform .15s ease;
+  }
+  .metric-card:hover{transform:translateY(-2px);}
+  .metric-card.green{--c:var(--green);background:linear-gradient(180deg,var(--green-bg),var(--panel) 60%);}
+  .metric-card.amber{--c:var(--amber);background:linear-gradient(180deg,var(--amber-bg),var(--panel) 60%);}
+  .metric-card.red{--c:var(--red);background:linear-gradient(180deg,var(--red-bg),var(--panel) 60%);}
+  .metric-card.na{--c:#3a4658;}
+  .mc-top{display:flex;justify-content:space-between;align-items:flex-start;}
+  .mc-label{font-weight:700;font-size:0.92rem;}
+  .mc-tag{font-size:0.65rem;font-weight:700;padding:2px 8px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;}
+  .metric-card.green .mc-tag{background:var(--green);color:#06210f;}
+  .metric-card.amber .mc-tag{background:var(--amber);color:#241800;}
+  .metric-card.red .mc-tag{background:var(--red);color:#2a0707;}
+  .metric-card.na .mc-tag{background:#3a4658;color:#cfd8e6;}
+  .mc-val{font-size:1.5rem;font-weight:800;margin:8px 0 2px;}
+  .mc-ideal{color:var(--muted);font-size:0.76rem;margin-bottom:8px;}
+  .mc-note{font-size:0.8rem;color:#c2cee0;border-top:1px dashed var(--border);padding-top:8px;}
+
+  .accordion-item{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;margin-bottom:12px;overflow:hidden;
+  }
+  .accordion-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:18px 20px;cursor:pointer;user-select:none;
+  }
+  .accordion-head h3{margin:0;font-size:1.02rem;display:flex;align-items:center;gap:10px;}
+  .accordion-head .num{
+    background:var(--accent);color:#fff;width:26px;height:26px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0;
+  }
+  .chev{transition:transform .25s ease;color:var(--muted);}
+  .accordion-item.open .chev{transform:rotate(180deg);}
+  .accordion-body{max-height:0;overflow:hidden;transition:max-height .35s ease;}
+  .accordion-body-inner{padding:0 20px 22px;color:#d6dfec;font-size:0.93rem;}
+  .accordion-body-inner p{margin:0 0 12px;}
+  .accordion-body-inner ul{margin:0 0 12px;padding-left:20px;}
+  .accordion-body-inner li{margin-bottom:6px;}
+
+  table.comp-table{width:100%;border-collapse:collapse;margin:14px 0;font-size:0.88rem;}
+  table.comp-table th,table.comp-table td{padding:9px 10px;border-bottom:1px solid var(--border);text-align:left;}
+  table.comp-table th{color:var(--muted);font-weight:600;font-size:0.78rem;text-transform:uppercase;}
+
+  .bb-tabs{display:flex;gap:8px;margin-bottom:14px;}
+  .bb-tab{
+    flex:1;text-align:center;padding:9px;border-radius:10px;cursor:pointer;font-weight:700;
+    border:1px solid var(--border);background:var(--panel2);
+  }
+  .bb-tab.bull.active{background:rgba(34,197,94,0.18);border-color:var(--green);color:var(--green);}
+  .bb-tab.bear.active{background:rgba(239,68,68,0.18);border-color:var(--red);color:var(--red);}
+  .bb-panel{display:none;}
+  .bb-panel.active{display:block;}
+
+  .summary-box{
+    background:linear-gradient(135deg,#142033,#0f1726);
+    border:1px solid var(--border);border-radius:18px;padding:28px;
+  }
+  .summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:18px;}
+  @media(max-width:800px){.summary-grid{grid-template-columns:1fr;}}
+  .summary-col h4{margin:0 0 8px;font-size:0.92rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;}
+  .summary-col ul{margin:0;padding-left:18px;font-size:0.88rem;}
+  .summary-col li{margin-bottom:6px;}
+  .verdict-pill{
+    display:inline-block;padding:6px 16px;border-radius:20px;font-weight:700;font-size:0.85rem;margin-bottom:10px;
+  }
+
+  footer{border-top:1px solid var(--border);padding:30px 0 50px;color:var(--muted);font-size:0.78rem;}
+  footer a{color:var(--muted);text-decoration:underline;}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:18px;font-size:0.8rem;color:var(--muted);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+  .dot.green{background:var(--green);}.dot.amber{background:var(--amber);}.dot.red{background:var(--red);}.dot.na{background:#3a4658;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="ticker-chip">
+      <span class="badge">📊 Report</span>
+      <h1>Research Stocks</h1>
+    </div>
+    <div>
+      <div class="price-block" id="header-price-block" style="display:none;">
+        <span class="price" id="header-price">–</span>
+        <span class="chg" id="header-chg"></span>
+      </div>
+      <div class="top-meta" id="header-status">🔍 Suche unten nach einer beliebigen Aktie für eine Tiefenanalyse oder einen Live-Chart.</div>
+    </div>
+  </div>
+
+  <div class="wrap api-key-row" id="api-key-row">
+    <div class="api-key-box">
+      <span>🔑 Für Live-Tiefenanalysen wird ein kostenloser Financial Modeling Prep API-Key benötigt.</span>
+      <input type="text" id="api-key-input" placeholder="API-Key einfügen…" autocomplete="off">
+      <button id="api-key-save-btn" type="button">Speichern</button>
+      <a href="https://financialmodelingprep.com/" target="_blank" rel="noopener">Kostenlosen Key holen ↗</a>
+    </div>
+    <div class="api-key-note">Der Key wird nur lokal im Browser gespeichert (localStorage), nie an Dritte gesendet außer direkt an financialmodelingprep.com. Bitte die Domain im Link selbst prüfen, bevor du sie öffnest. Hinweis: Der kostenlose Plan deckt nur eine bestimmte Symbolliste ab (u.a. AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD funktionieren — viele andere Ticker nicht).</div>
+  </div>
+
+  <div class="wrap api-key-row" id="anthropic-key-row">
+    <div class="api-key-box">
+      <span>🤖 Für KI-Analysen unbekannter Ticker wird ein <a href="https://console.anthropic.com/" target="_blank" rel="noopener">Claude (Anthropic) API-Key</a> benötigt.</span>
+      <input type="text" id="anthropic-key-input" placeholder="Claude-API-Key einfügen (sk-ant-…)" autocomplete="off">
+      <button id="anthropic-key-save-btn" type="button">Speichern</button>
+      <a id="change-anthropic-key-link" style="cursor:pointer;font-size:0.8rem;">Key ändern</a>
+    </div>
+    <div class="api-key-note">Der Key wird nur lokal im Browser gespeichert (localStorage). KI-Analysen basieren auf Claude-Trainingswissen — keine Live-Daten. Kosten entstehen über dein Anthropic-Konto (~$0.05–0.10 pro Analyse mit claude-sonnet-4-6).</div>
+  </div>
+
+  <div class="wrap search-row">
+    <div class="search-bar">
+      <input type="text" id="symbol-search" placeholder="Aktie suchen (z.B. DELL, AAPL, MSFT, NVDA)…" autocomplete="off">
+      <button id="search-btn" type="button">🔍 Suchen</button>
+      <button id="toggle-ticker-list-btn" type="button">📋 Alle Aktien ▾</button>
+    </div>
+    <div class="search-hint">
+      <span>Liefert eine Tiefenanalyse mit Live-Zahlen von Financial Modeling Prep für die Symbole, die der kostenlose Plan abdeckt. <strong>DELL</strong>, <strong>HIMS</strong>, <strong>MSTR</strong>, <strong>CRCL</strong> und <strong>CRWV</strong> sind als von Hand recherchierte Beispiele immer verfügbar.</span>
+      <a class="key-link" id="change-key-link">API-Key ändern</a>
+    </div>
+    <div class="ticker-list-panel" id="ticker-list-panel"></div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="analysis">📊 Analyse</button>
+    <button class="tab-btn" data-tab="chart">📈 TradingView Chart</button>
+  </nav>
+
+  <div id="panel-analysis" class="tab-panel active">
+
+    <div id="status-placeholder" class="no-report">
+      <div class="no-report-icon">🔍</div>
+      <h3 id="status-title">Noch keine Aktie ausgewählt</h3>
+      <p id="status-text">Suche oben nach einer Aktie, um eine Tiefenanalyse zu sehen. Aktuell sind vollständige Beispiel-Analysen für <strong>DELL</strong>, <strong>HIMS</strong>, <strong>MSTR</strong>, <strong>CRCL</strong> und <strong>CRWV</strong> hinterlegt — gib eines davon in die Suche ein und drücke Enter.</p>
+      <button class="qp-btn" id="status-example-btn">Beispiel ansehen: DELL</button>
+      <button class="qp-btn" id="status-example-btn-hims" style="margin-left:10px;">Beispiel ansehen: HIMS</button>
+      <button class="qp-btn" id="status-example-btn-mstr" style="margin-left:10px;">Beispiel ansehen: MSTR</button>
+      <button class="qp-btn" id="status-example-btn-crcl" style="margin-left:10px;">Beispiel ansehen: CRCL</button>
+      <button class="qp-btn" id="status-example-btn-crwv" style="margin-left:10px;">Beispiel ansehen: CRWV</button>
+    </div>
+
+    <div id="report-root" style="display:none;"></div>
+
+  </div>
+  <!-- /panel-analysis -->
+
+  <div id="panel-chart" class="tab-panel">
+    <section style="padding-top:30px;">
+      <h2 class="section-title">TradingView Chart</h2>
+      <p class="section-sub">Symbol oben suchen oder eine Schnellauswahl anklicken, um den Live-Chart zu laden.</p>
+
+      <div class="tv-toolbar">
+        <div class="quickpicks" id="quickpicks">
+          <button class="qp-btn" data-tv="NYSE:DELL" data-ticker="DELL">DELL</button>
+          <button class="qp-btn" data-tv="NYSE:HIMS" data-ticker="HIMS">HIMS</button>
+          <button class="qp-btn" data-tv="NASDAQ:MSTR" data-ticker="MSTR">MSTR</button>
+          <button class="qp-btn" data-tv="NYSE:CRCL" data-ticker="CRCL">CRCL</button>
+          <button class="qp-btn" data-tv="NASDAQ:CRWV" data-ticker="CRWV">CRWV</button>
+          <button class="qp-btn" data-tv="NASDAQ:NVDA" data-ticker="NVDA">NVDA</button>
+          <button class="qp-btn" data-tv="NASDAQ:MSFT" data-ticker="MSFT">MSFT</button>
+          <button class="qp-btn" data-tv="NASDAQ:AAPL" data-ticker="AAPL">AAPL</button>
+          <button class="qp-btn" data-tv="NASDAQ:SMCI" data-ticker="SMCI">SMCI</button>
+          <button class="qp-btn" data-tv="NYSE:HPE" data-ticker="HPE">HPE</button>
+        </div>
+        <div class="tv-symbol-label">Aktuelles Symbol: <strong id="tv-current-symbol">–</strong></div>
+      </div>
+
+      <div class="tv-wrap" id="tv-wrap">
+        <div class="tv-empty" id="tv-empty">📈 Suche oben nach einer Aktie, um den Chart zu laden.</div>
+        <div id="tv_chart_container" style="display:none;"></div>
+      </div>
+    </section>
+  </div>
+  <!-- /panel-chart -->
+
+  <footer>
+    <p><strong>Methodology:</strong> Risk, Growth Potential, and Overall scores are a composite read of the checklist below, not a formal analyst rating or price target — a structured starting point for your own research, not investment advice. For tickers other than DELL, HIMS, MSTR, and CRCL, all numbers are fetched live from Financial Modeling Prep and scored automatically with a transparent, mechanical formula (see each gauge's caption); they have not been manually researched.</p>
+    <p><strong>Data sources:</strong> DELL — Yahoo Finance, stockanalysis.com, GuruFocus, and Dell Technologies SEC filings, aggregated mid-June 2026 (manual research). HIMS — stockanalysis.com, GuruFocus, Hims &amp; Hers SEC filings/press releases, and healthcare-industry press coverage (Fierce Healthcare, BioPharma Dive, CNBC), aggregated late June 2026 (manual research). MSTR — stockanalysis.com, GuruFocus, Strategy Inc. SEC filings/press releases, and crypto/financial press coverage (CoinDesk, strategy.com), aggregated late June 2026 (manual research). CRCL — stockanalysis.com, GuruFocus, Circle Internet Group SEC filings/press releases, and crypto/fintech press coverage (CoinDesk, The Block, BusinessWire), aggregated late June 2026 (manual research). CRWV — CoreWeave IPO filing (S-1/prospectus) and public AI infrastructure reporting, aggregated via Claude AI training knowledge (Stand ca. Q3 2025; AI-generated, not manually fact-checked — verify current numbers before use). All other tickers — Financial Modeling Prep (quote, profile, ratios-ttm, key-metrics-ttm, income-statement, cash-flow-statement endpoints), fetched live at search time. The free FMP plan only covers a limited symbol list — searches outside that list will show an error explaining the restriction.</p>
+    <p>Not financial advice. For educational and informational purposes only.</p>
+  </footer>
+
+</div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
